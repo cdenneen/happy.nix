@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   update-flake:
@@ -22,10 +21,15 @@ jobs:
       - name: Update flake.lock
         run: nix flake update
 
-      - name: Create PR
-        uses: peter-evans/create-pull-request@v6
-        with:
-          commit-message: "chore: update flake.lock"
-          title: "chore: update flake.lock"
-          body: "Automated flake.lock update."
-          branch: "automation/flake-lock"
+      - name: Push update branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B automation/flake-lock
+          git add flake.lock
+          if git diff --cached --quiet; then
+            echo "flake.lock already up to date; nothing to push."
+            exit 0
+          fi
+          git commit -m "chore: update flake.lock"
+          git push --force origin automation/flake-lock
